@@ -1,0 +1,25 @@
+ # environment.yml
+name: verifyai_env
+channels:
+  - pytorch
+  - nvidia
+  - conda-forge
+dependencies:
+  - python=3.10
+  - pytorch
+  - torchvision
+  - pytorch-cuda=12.1
+  - pip
+  - numpy<2
+  - pip:
+    - facenet-pytorch==2.5.2
+    - opencv-python==4.9.0.80
+    - fastapi==0.111.0
+    - uvicorn[standard]==0.29.0
+    - python-multipart==0.0.9
+    - chromadb==0.4.24
+    - passlib[bcrypt]==1.7.4
+    - PyYAML==6.0.1
+    - pymongo==4.7.2
+    - transformers==4.41.2
+    - bcrypt==3.2.2

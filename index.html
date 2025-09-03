@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VerifyAI Dashboard</title>
+    <!-- Link to our external CSS file -->
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <!-- The rest of your HTML (<body>, <script>, etc.) remains exactly the same -->
+    <div class="container">
+        <!-- AUTHENTICATION SECTION (Visible by default) -->
+        <div id="auth-container">
+            <h1>Welcome to VerifyAI</h1>
+            
+            <!-- Signup Form -->
+            <h2>Sign Up</h2>
+            <form id="signup-form">
+                <input type="text" id="signup-username" placeholder="Username" required>
+                <input type="password" id="signup-password" placeholder="Password" required>
+                <label for="signup-files">Upload 3 clear photos of your face:</label>
+                <input type="file" id="signup-files" accept="image/*" multiple required>
+                <button type="submit">Sign Up</button>
+            </form>
+
+            <hr style="margin: 30px 0;">
+
+            <!-- Login Form -->
+            <h2>Login</h2>
+            <form id="login-form">
+                <input type="text" id="login-username" placeholder="Username" required>
+                <input type="password" id="login-password" placeholder="Password" required>
+                <button type="submit">Login</button>
+            </form>
+        </div>
+
+        <!-- DASHBOARD SECTION (Hidden by default) -->
+        <div id="dashboard-container">
+            <h1 id="welcome-message">Dashboard</h1>
+            <div id="incident-list"></div>
+            <button id="logout-button" style="margin-top: 20px; background-color: #6c757d;">Logout</button>
+        </div>
+        
+        <!-- Message Area for showing success or error messages -->
+        <div id="message-area"></div>
+    </div>
+
+    <script>
+        // Your JavaScript code remains exactly the same
+        const authContainer = document.getElementById('auth-container');
+        const dashboardContainer = document.getElementById('dashboard-container');
+        const signupForm = document.getElementById('signup-form');
+        const loginForm = document.getElementById('login-form');
+        const logoutButton = document.getElementById('logout-button');
+        const messageArea = document.getElementById('message-area');
+        const incidentList = document.getElementById('incident-list');
+        const welcomeMessage = document.getElementById('welcome-message');
+
+        let sessionUserId = null;
+
+        function showMessage(message, isError = false) {
+            messageArea.textContent = message;
+            messageArea.className = isError ? 'error' : 'success';
+        }
+
+        function showDashboard() {
+            authContainer.style.display = 'none';
+            dashboardContainer.style.display = 'block';
+        }
+
+        function showAuth() {
+            authContainer.style.display = 'block';
+            dashboardContainer.style.display = 'none';
+            sessionUserId = null;
+            incidentList.innerHTML = '';
+            welcomeMessage.textContent = 'Dashboard';
+        }
+
+        async function handleSignup(event) {
+            event.preventDefault();
+            showMessage('Signing up, please wait...', false);
+            const formData = new FormData();
+            formData.append('username', document.getElementById('signup-username').value);
+            formData.append('password', document.getElementById('signup-password').value);
+            const files = document.getElementById('signup-files').files;
+            if (files.length !== 3) {
+                showMessage('You must select exactly 3 files.', true);
+                return;
+            }
+            for (const file of files) {
+                formData.append('files', file);
+            }
+            try {
+                const response = await fetch('/signup', { method: 'POST', body: formData });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail || 'Signup failed.');
+                showMessage('Signup successful! You can now log in.', false);
+                signupForm.reset();
+            } catch (error) {
+                showMessage(error.message, true);
+            }
+        }
+
+        async function handleLogin(event) {
+            event.preventDefault();
+            showMessage('Logging in...', false);
+            const formData = new FormData();
+            formData.append('username', document.getElementById('login-username').value);
+            formData.append('password', document.getElementById('login-password').value);
+            try {
+                const response = await fetch('/login', { method: 'POST', body: formData });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail || 'Login failed.');
+                sessionUserId = result.user_id;
+                welcomeMessage.textContent = `Welcome, ${document.getElementById('login-username').value}!`;
+                showMessage('');
+                loginForm.reset();
+                showDashboard();
+                await fetchDashboardData();
+            } catch (error) {
+                showMessage(error.message, true);
+            }
+        }
+
+        async function fetchDashboardData() {
+            if (!sessionUserId) return;
+            showMessage('Loading dashboard...', false);
+            try {
+                const response = await fetch('/dashboard', {
+                    method: 'GET',
+                    headers: { 'X-User-ID': sessionUserId }
+                });
+                const result = await response.json();
+                if (!response.ok) throw new Error(result.detail || 'Failed to load dashboard.');
+                incidentList.innerHTML = '<h2>Impersonation Incidents</h2>';
+                if (result.incidents && result.incidents.length > 0) {
+                    result.incidents.forEach(incident => {
+                        const item = document.createElement('div');
+                        item.className = 'incident-item';
+                        const timestamp = new Date(incident.timestamp).toLocaleString();
+                        item.innerHTML = `<p><strong>Date:</strong> ${timestamp}</p><p><strong>Platform:</strong> ${incident.source_platform}</p><p><strong>Status:</strong> ${incident.status}</p><p><strong>Fake Score:</strong> ${incident.deepfake_score.toFixed(4)}</p>`;
+                        incidentList.appendChild(item);
+                    });
+                } else {
+                    incidentList.innerHTML += '<p>No impersonation incidents have been detected. Your identity is safe!</p>';
+                }
+                showMessage('');
+            } catch (error) {
+                showMessage(error.message, true);
+            }
+        }
+
+        signupForm.addEventListener('submit', handleSignup);
+        loginForm.addEventListener('submit', handleLogin);
+        logoutButton.addEventListener('click', showAuth);
+    </script>
+</body>
+</html>

@@ -1,0 +1,25 @@
+# config.yaml
+# ==================================================
+# Master Configuration for VerifyAI Service
+# ==================================================
+
+# --- Face Recognition (facenet-pytorch) ---
+facenet:
+  image_size: 224  # <-- CHANGE THIS FROM 160 TO 224
+  margin: 0
+  min_face_size: 20
+  pretrained_model: 'vggface2'
+
+# --- Deepfake Detection (DF40 CLIP Model) ---
+deepfake_detection:
+  model_path: './models/clip_large.pth'
+  config_path: './models/clip.yaml'
+  block_threshold: 0.01
+
+# --- Verification & Database ---
+verification:
+  cosine_threshold: 0.6
+
+mongo_db:
+  connection_string: "mongodb://localhost:27017/"
+  db_name: "verifyai_db"
